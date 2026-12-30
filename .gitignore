@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Render outputs and temporary caches
+out/
+tmp/
+*.mp4
+*.mov
+*.mkv
+!assets/sample/*.mp4
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
