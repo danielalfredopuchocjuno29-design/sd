@@ -1,0 +1,114 @@
+name: Test Music Video Voxel Skill
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      estilo:
+        description: "Preset visual voxel"
+        required: false
+        default: "voxel_neon"
+        type: choice
+        options:
+          - voxel_neon
+          - voxel_sunset
+          - voxel_forest
+          - voxel_cyber
+          - voxel_retro
+
+permissions:
+  contents: read
+
+jobs:
+  render-and-qa:
+    name: Build Timeline, Render 9:16 & QA
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ffmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          ffmpeg -version | head -n 2
+          ffprobe -version | head -n 2
+
+      - name: Install optional Python dependencies (Pillow + jsonschema)
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pillow jsonschema
+
+      - name: Validate --mock timeline generation and dry-run
+        run: |
+          python3 scripts/build_timeline.py \
+            --mock \
+            --duration 8 \
+            --estilo "${{ inputs.estilo || 'voxel_neon' }}" \
+            --output out/timeline_mock.json
+          python3 scripts/render_video.py \
+            --timeline out/timeline_mock.json \
+            --dry-run
+
+      - name: Build timeline.json from sample audio + lyrics
+        run: |
+          python3 scripts/build_timeline.py \
+            --audio assets/sample/sample_beat.wav \
+            --lyrics assets/sample/sample_lyrics.lrc \
+            --estilo "${{ inputs.estilo || 'voxel_neon' }}" \
+            --bpm 120 \
+            --fps 24 \
+            --titulo "Voxel Beat Demo" \
+            --output out/timeline.json
+
+      - name: Render vertical 9:16 video (Pillow + ffmpeg)
+        run: |
+          python3 scripts/render_video.py \
+            --timeline out/timeline.json \
+            --audio assets/sample/sample_beat.wav \
+            --cache-dir out/keyframes \
+            --output out/video_voxel.mp4
+
+      - name: Run automated QA
+        run: |
+          python3 scripts/qa_video.py \
+            --video out/video_voxel.mp4 \
+            --timeline out/timeline.json \
+            --report out/qa_report.json
+
+      - name: Test ffmpeg-only fallback render
+        run: |
+          python3 scripts/render_video.py \
+            --timeline out/timeline.json \
+            --audio assets/sample/sample_beat.wav \
+            --force-ffmpeg-fallback \
+            --output out/video_voxel_fallback.mp4
+          python3 scripts/qa_video.py \
+            --video out/video_voxel_fallback.mp4 \
+            --timeline out/timeline.json \
+            --report out/qa_report_fallback.json
+
+      - name: Upload video and QA artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: music-video-voxel-output
+          path: |
+            out/timeline.json
+            out/timeline_mock.json
+            out/video_voxel.mp4
+            out/video_voxel_fallback.mp4
+            out/qa_report.json
+            out/qa_report_fallback.json
+            out/keyframes/*.png
+          retention-days: 14

@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/danielalfredopuchocjuno29-design/sd/.agents/skills/music-video-voxel/references/timeline.schema.json",
+  "title": "Timeline de Video Musical Vertical Voxel (9:16)",
+  "description": "Contrato obligatorio entre la fase de planificación/sincronización (build_timeline.py), el renderizado (render_video.py) y la verificación (qa_video.py). Define cortes al ritmo, escenas reutilizables por estrofa, transiciones, efectos y movimiento de cámara.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "meta",
+    "segmentos"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Versión semántica del esquema timeline.json."
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "titulo",
+        "aspect_ratio",
+        "width",
+        "height",
+        "fps",
+        "bpm",
+        "duration",
+        "audio",
+        "paleta",
+        "estilo"
+      ],
+      "properties": {
+        "titulo": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aspect_ratio": {
+          "type": "string",
+          "const": "9:16"
+        },
+        "width": {
+          "type": "integer",
+          "const": 1080
+        },
+        "height": {
+          "type": "integer",
+          "const": 1920
+        },
+        "fps": {
+          "type": "integer",
+          "minimum": 12,
+          "maximum": 60
+        },
+        "bpm": {
+          "type": "number",
+          "minimum": 40,
+          "maximum": 240
+        },
+        "duration": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Duración total del video en segundos."
+        },
+        "audio": {
+          "type": ["string", "null"],
+          "description": "Ruta relativa o absoluta al archivo de audio fuente (null solo en modo --mock)."
+        },
+        "estilo": {
+          "type": "string",
+          "enum": [
+            "voxel_neon",
+            "voxel_sunset",
+            "voxel_forest",
+            "voxel_cyber",
+            "voxel_retro"
+          ],
+          "description": "Preset visual bloque/voxel base."
+        },
+        "paleta": {
+          "$ref": "#/$defs/paleta"
+        },
+        "fuente_letra": {
+          "type": "string",
+          "enum": ["srt", "lrc", "txt", "mock", "ninguna"],
+          "description": "Origen de la letra sincronizada."
+        },
+        "modo_mock": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "segmentos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/segmento"
+      }
+    }
+  },
+  "$defs": {
+    "hexColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-Fa-f]{6}$"
+    },
+    "paleta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cielo_top", "cielo_bottom", "primario", "secundario", "acento", "texto"],
+      "properties": {
+        "cielo_top": { "$ref": "#/$defs/hexColor" },
+        "cielo_bottom": { "$ref": "#/$defs/hexColor" },
+        "primario": { "$ref": "#/$defs/hexColor" },
+        "secundario": { "$ref": "#/$defs/hexColor" },
+        "acento": { "$ref": "#/$defs/hexColor" },
+        "texto": { "$ref": "#/$defs/hexColor" },
+        "sombra": { "$ref": "#/$defs/hexColor" }
+      }
+    },
+    "escena": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "estrofa",
+        "descripcion",
+        "semilla",
+        "keyframe_ref",
+        "tipo_plano",
+        "elementos"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Identificador único de plano o variación."
+        },
+        "estrofa": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Índice de estrofa/sección. Planos de la misma estrofa comparten semilla y keyframe_ref."
+        },
+        "descripcion": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Descripción visual breve de la escena tipo bloque/voxel."
+        },
+        "semilla": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Semilla determinista para garantizar consistencia visual y reutilización."
+        },
+        "keyframe_ref": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Clave lógica del keyframe/plano base reutilizado en caché por estrofa."
+        },
+        "tipo_plano": {
+          "type": "string",
+          "enum": ["general", "medio", "primer_plano", "picado", "contrapicado"],
+          "description": "Encuadre del mundo voxel."
+        },
+        "elementos": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1,
+          "description": "Elementos geométricos/bloque presentes (ej. torres_voxel, sol_cubo, particulas, piso_damero)."
+        },
+        "paleta_override": {
+          "$ref": "#/$defs/paleta"
+        }
+      }
+    },
+    "segmento": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "end",
+        "frase",
+        "escena",
+        "transicion",
+        "efecto",
+        "camara"
+      ],
+      "properties": {
+        "start": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Tiempo de inicio del segmento en segundos."
+        },
+        "end": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Tiempo de fin del segmento en segundos (debe ser mayor que start)."
+        },
+        "frase": {
+          "type": "string",
+          "description": "Línea de letra o texto grande mostrado en zona segura 9:16. Puede estar vacío en cortes instrumentales."
+        },
+        "escena": {
+          "$ref": "#/$defs/escena"
+        },
+        "transicion": {
+          "type": "string",
+          "enum": [
+            "corte_duro",
+            "flash",
+            "wipe_izq",
+            "wipe_der",
+            "slide_arriba",
+            "fade",
+            "glitch_cut"
+          ],
+          "description": "Transición de entrada al segmento sincronizada con el ritmo."
+        },
+        "efecto": {
+          "type": "string",
+          "enum": [
+            "ninguno",
+            "punch_zoom",
+            "glitch",
+            "flash_blanco",
+            "shake",
+            "rgb_split",
+            "bloom_pulse",
+            "pixelate"
+          ],
+          "description": "Efecto visual o remate aplicado durante el segmento."
+        },
+        "camara": {
+          "type": "string",
+          "enum": [
+            "estatica",
+            "zoom_in",
+            "zoom_out",
+            "pan_izq",
+            "pan_der",
+            "tilt_arriba",
+            "tilt_abajo",
+            "orbita_sutil"
+          ],
+          "description": "Movimiento de cámara aplicado sobre el keyframe base."
+        },
+        "remate": {
+          "type": "boolean",
+          "default": false,
+          "description": "Indica si el corte funciona como remate visual de impacto (beat drop o palabra clave)."
+        },
+        "beat_index": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Índice de pulso musical más cercano al inicio del segmento."
+        }
+      }
+    }
+  }
+}
